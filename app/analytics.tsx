@@ -27,7 +27,7 @@ export default function AnalyticsConsent() {
     saveConsent(next); setChoice(next); setReviewing(false);
   }
   return <>
-    <button className="analytics-preferences" type="button" onClick={() => setReviewing(true)}>Analytics preferences</button>
+
     {ready && (!choice || reviewing) && <section className="analytics-consent" role="dialog" aria-label="Optional analytics consent" aria-live="polite">
       <p><strong>Optional analytics</strong>{CONSENT_COPY}</p>
       <div className="analytics-consent-actions">

@@ -1,0 +1,2 @@
+'use client';
+export default function PrivacyFooter(){return (<footer className="ts-privacy-footer"><span className="ts-footer-brand"><strong>TRACK STRATS</strong><span className="ts-footer-divider" aria-hidden="true"> / </span><span>Saddle Signals</span></span><div className="ts-footer-links"><a href="https://trackstrats.com/policies/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy policy</a><button onClick={() => window.dispatchEvent(new Event("trackstrats-open-analytics-consent"))} type="button">Analytics preferences</button></div></footer>);}

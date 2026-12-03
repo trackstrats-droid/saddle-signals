@@ -146,7 +146,7 @@ export default function Home() {
       {!session.loading && !session.authenticated && <div className="resultsGate"><section className="authDialog" aria-labelledby="login-title"><h2 id="login-title">See Your Signals</h2><p>Create your free Track Strats Toolkit account or log in to reveal today’s booking signals.</p><a className="authPrimary" href="/auth/login" onClick={() => captureAnalytics("saddle_signals_login_clicked", { location: "results_gate" })}>Log in or create an account</a></section></div>}
       {sorted.length ? <div className="cards">{sorted.map((item) => <AlertCard key={item.id} alert={item} day={day}/>)}</div> : <div className="empty"><strong>{current.snapshotAvailable === false ? "Runners for this day are not available yet." : "No qualifying booking changes."}</strong><p>{current.snapshotAvailable === false ? "Please check back after the next racing data update." : "Try another day or reset the filters."}</p><button onClick={reset}>Reset filters</button></div>}
     </section>
-    <footer><strong>TRACK STRATS // RACING TOOLKIT</strong><span>Saddle Signals</span></footer>
+
   </main>;
 }
 
