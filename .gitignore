@@ -39,3 +39,9 @@ yarn-error.log*
 /.wrangler/
 /outputs/
 /work/
+
+*-security.log
+security-audit-*.json
+railway-*.json
+*.tsbuildinfo
+local-smoke.cjs

@@ -41,7 +41,12 @@ export default defineConfig(async () => {
   process.env.MINIFLARE_REGISTRY_PATH ??= ".wrangler/registry";
 
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.
-  const { cloudflare } = await import("@cloudflare/vite-plugin");
+  // Railway uses Node; enable Worker-only runtime imports explicitly for previews.
+  const workerPlugins = [];
+  if (process.env.SADDLE_RUNTIME === "cloudflare") {
+    const { cloudflare } = await import("@cloudflare/vite-plugin");
+    workerPlugins.push(cloudflare({viteEnvironment: {name: 'rsc', childEnvironments: ['ssr']}, config: localBindingConfig}));
+  }
 
   return {
     server: isCodexSeatbeltSandbox
@@ -50,10 +55,7 @@ export default defineConfig(async () => {
     plugins: [
       vinext(),
       sites(),
-      cloudflare({
-        viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
-        config: localBindingConfig,
-      }),
+      ...workerPlugins,
     ],
   };
 });

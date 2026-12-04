@@ -1,8 +1,9 @@
 import {toolAccess} from "../../../paywall/access.mjs";
-import { NextResponse } from "next/server";
 import { combineSnapshots } from './snapshots.mjs';
 
 const DEFAULT_URL = "https://racing-data-api-production.up.railway.app";
+export const dynamic = 'force-dynamic';
+const privateHeaders = {'Cache-Control': 'private, no-store', 'Vary': 'Cookie'};
 
 export async function GET(request: Request) {
   const denied=await toolAccess(request,"saddle-signals");if(denied)return denied;
@@ -11,10 +12,10 @@ export async function GET(request: Request) {
   try {
     baseUrl = new URL(configuredUrl);
   } catch {
-    return NextResponse.json({ error: "Data service configuration is invalid" }, { status: 500 });
+    return Response.json({ error: "Racing snapshots are temporarily unavailable" }, { status: 503, headers: privateHeaders });
   }
-  if (baseUrl.protocol !== "https:") {
-    return NextResponse.json({ error: "Data service configuration is invalid" }, { status: 500 });
+  if (baseUrl.protocol !== "https:" || baseUrl.username || baseUrl.password || baseUrl.pathname !== '/' || baseUrl.search || baseUrl.hash || !process.env.DATA_SERVICE_TOKEN) {
+    return Response.json({ error: "Racing snapshots are temporarily unavailable" }, { status: 503, headers: privateHeaders });
   }
   const signal = AbortSignal.timeout(8_000);
   let todayResponse: Response;
@@ -25,8 +26,8 @@ export async function GET(request: Request) {
       fetch(new URL("/v1/public/saddle-signals/tomorrow", baseUrl), { signal, redirect:'error', headers:{'X-Track-Strats-Key':process.env.DATA_SERVICE_TOKEN||''}, cache: 'no-store' }),
     ]);
   } catch {
-    return NextResponse.json({ error: "Racing snapshots are temporarily unavailable" }, { status: 503 });
+    return Response.json({ error: "Racing snapshots are temporarily unavailable" }, { status: 503, headers: privateHeaders });
   }
   const result = await combineSnapshots(todayResponse, tomorrowResponse);
-  return NextResponse.json(result.body, { status: result.status, headers: { "Cache-Control": "private, no-store", "Vary":"Cookie" } });
+  return Response.json(result.body, { status: result.status, headers: { "Cache-Control": "private, no-store", "Vary":"Cookie" } });
 }

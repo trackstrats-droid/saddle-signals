@@ -23,3 +23,9 @@ test('authentication and upstream errors are not reported as empty days', async 
 test('malformed data remains an error', async () => {
   assert.equal((await combineSnapshots(available(),Response.json({payload:{}}))).status,502);
 });
+
+test('invalid JSON and oversized streams fail safely without becoming empty snapshots',async()=>{
+ for(const response of [new Response('invalid json'),Response.json(null),Response.json({payload:{flags:{}}}),new Response('x'.repeat(5000001)),new Response('{}',{headers:{'Content-Length':'5000001'}})]){
+  const result=await combineSnapshots(available(),response);assert.equal(result.status,502);assert.deepEqual(result.body,{error:'Racing snapshot format is invalid'});
+ }
+});

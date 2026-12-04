@@ -1,13 +1,18 @@
+import {limitedJson} from '../../lib/limited-json.mjs';
 export async function combineSnapshots(todayResponse, tomorrowResponse) {
   const responses = [todayResponse, tomorrowResponse];
   if (responses.some(response => !response.ok && response.status !== 404)) {
     return { status: 503, body: { error: 'Racing snapshots are temporarily unavailable' } };
   }
-  const snapshots = await Promise.all(responses.map(async response => {
-    if (response.status === 404) return null;
-    return response.json();
-  }));
-  if (snapshots.some(snapshot => snapshot && !Array.isArray(snapshot.payload?.flags))) {
+  let snapshots;
+  try {
+    snapshots = await Promise.all(responses.map(async response => {
+      if (response.status === 404) return null;
+      const snapshot = await limitedJson(response);
+      if (!snapshot || !Array.isArray(snapshot.payload?.flags)) throw new Error('Invalid snapshot.');
+      return snapshot;
+    }));
+  } catch {
     return { status: 502, body: { error: 'Racing snapshot format is invalid' } };
   }
   const empty = () => ({ races: 0, runners: 0, courses: [], flags: [], snapshotAvailable: false });
