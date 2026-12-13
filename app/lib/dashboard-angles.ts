@@ -26,7 +26,7 @@ export async function dashboardAngles(request:Request,fetcher:typeof fetch=fetch
    const reader=request.body?.getReader();if(!reader)throw new Failure(400,'Invalid angle.');let raw='',size=0;const decoder=new TextDecoder();
    while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>20000){await reader.cancel();throw new Failure(413,'Angle is too large.');}raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();
    try{input=JSON.parse(raw);}catch{throw new Failure(400,'Invalid angle.');}
-   if(!input||typeof input!=='object'||Array.isArray(input)||typeof input.profile!=='string'||input.profile.length>256||typeof input.name!=='string'||!input.name.trim()||input.name.length>65||typeof input.comment!=='string'||input.comment.length>1000||!['teal','blue','purple','amber','rose','slate','olive','coral'].includes(input.colour)||!input.filters||typeof input.filters!=='object'||Array.isArray(input.filters))throw new Failure(400,'Enter a name and valid angle settings.');
+   if(!input||typeof input!=='object'||Array.isArray(input)||typeof input.profile!=='string'||input.profile.length>256||(input.emailAlert!==undefined&&typeof input.emailAlert!=='boolean')||typeof input.name!=='string'||!input.name.trim()||input.name.length>65||typeof input.comment!=='string'||input.comment.length>1000||!['teal','blue','purple','amber','rose','slate','olive','coral'].includes(input.colour)||!input.filters||typeof input.filters!=='object'||Array.isArray(input.filters))throw new Failure(400,'Enter a name and valid angle settings.');
    const filterEntries=Object.entries(input.filters);
    if(filterEntries.length>80||filterEntries.some(([key,value])=>['__proto__','constructor','prototype'].includes(key)||key.length>100||!(typeof value==='boolean'||typeof value==='string'&&value.length<=150||Array.isArray(value)&&value.length<=50&&value.every(item=>typeof item==='string'&&item.length<=150))))throw new Failure(400,'Invalid angle filters.');
   }
@@ -36,7 +36,7 @@ export async function dashboardAngles(request:Request,fetcher:typeof fetch=fetch
   if(input.profile!==current.profile)throw new Failure(409,'Your signed-in account changed. Close this window and try again.');
   if(current.widgets.length>=50)throw new Failure(400,'You can save up to 50 angles. Manage your saved angles in the dashboard.');
   let id:number;do{id=randomInt(1,2**48-1);}while(current.widgets.some((w:{id:number})=>w.id===id));
-  await call({profile:current.profile,revision:current.revision,widgets:[...current.widgets,{id,name:input.name.trim(),comment:input.comment.trim(),colour:input.colour,source:'Saddle Signals',visible:true,filters:input.filters}]});
-  return Response.json({saved:true,id},{headers});
+  const result=await call({profile:current.profile,revision:current.revision,widgets:[...current.widgets,{id,name:input.name.trim(),comment:input.comment.trim(),colour:input.colour,...(input.emailAlert!==undefined?{emailAlert:input.emailAlert}:{}),source:'Saddle Signals',visible:true,filters:input.filters}]});
+  return Response.json({saved:true,id,...(result?.promptMorningAlerts===true?{promptMorningAlerts:true}:{})},{headers});
  }catch(error){return Response.json({error:error instanceof Failure?error.message:'Dashboard temporarily unavailable. Please try again.'},{status:error instanceof Failure?error.status:503,headers});}
 }
