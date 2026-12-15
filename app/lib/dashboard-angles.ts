@@ -34,7 +34,7 @@ export async function dashboardAngles(request:Request,fetcher:typeof fetch=fetch
   if(typeof current.profile!=='string'||!Array.isArray(current.widgets)||!Number.isSafeInteger(current.revision))throw new Failure(503,'Dashboard temporarily unavailable.');
   if(request.method==='GET')return Response.json({profile:current.profile},{headers});
   if(input.profile!==current.profile)throw new Failure(409,'Your signed-in account changed. Close this window and try again.');
-  if(current.widgets.length>=50)throw new Failure(400,'You can save up to 50 angles. Manage your saved angles in the dashboard.');
+  if(current.widgets.length>=60)throw new Failure(400,'You can save up to 60 angles. Manage your saved angles in the dashboard.');
   let id:number;do{id=randomInt(1,2**48-1);}while(current.widgets.some((w:{id:number})=>w.id===id));
   const result=await call({profile:current.profile,revision:current.revision,widgets:[...current.widgets,{id,name:input.name.trim(),comment:input.comment.trim(),colour:input.colour,...(input.emailAlert!==undefined?{emailAlert:input.emailAlert}:{}),source:'Saddle Signals',visible:true,filters:input.filters}]});
   return Response.json({saved:true,id,...(result?.promptMorningAlerts===true?{promptMorningAlerts:true}:{})},{headers});
