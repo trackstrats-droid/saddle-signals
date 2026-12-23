@@ -1,4 +1,5 @@
 "use client";
+import { dayLabel as raceLabel, holidayDate } from "./race-days.mjs";
 import ToolPreview from './tool-preview';
 import WorkspaceNavigation from './workspace-navigation';
 import {readAngleLink,angleChoice,angleNumber} from './angle-link';
@@ -13,7 +14,7 @@ import saddleSignalsLogo from "../public/saddle-signals.png";
 type DayKey = "today" | "tomorrow";
 type AlertFlag = "upgrade" | "claimer";
 type SortKey = "card" | "time_asc" | "time_desc" | "odds_asc" | "odds_desc" | "sr_desc" | "sr_asc";
-type RacingData = Omit<typeof fallbackData, 'today' | 'tomorrow'> & { today: typeof fallbackData.today & {snapshotAvailable?: boolean}; tomorrow: typeof fallbackData.tomorrow & {snapshotAvailable?: boolean} };
+type RacingData = Omit<typeof fallbackData, 'today' | 'tomorrow'> & { today: typeof fallbackData.today & {missingHistories?: number; snapshotAvailable?: boolean}; tomorrow: typeof fallbackData.tomorrow & {missingHistories?: number; snapshotAvailable?: boolean} };
 type Alert = (typeof fallbackData.tomorrow.flags)[number] & { silkUrl?: string };
 type CustomerSession = { loading: boolean; authenticated: boolean; customer?: { id: string; email?: string; firstName?: string; lastName?: string } };
 
@@ -123,12 +124,13 @@ export default function Home() {
       <WorkspaceNavigation/>
       </header>
     <section className="hero" id="top"><div>
-      <div className="daySwitch" role="tablist" aria-label="Choose race date">{(["today", "tomorrow"] as DayKey[]).map((item) => <button key={item} role="tab" aria-selected={day === item} onClick={() => changeDay(item)}>{item[0].toUpperCase() + item.slice(1)}</button>)}</div>
-      <p className="eyebrow">{day.toUpperCase()}’S BOOKINGS · {current.races} RACES</p>
+      <div className="daySwitch" role="tablist" aria-label="Choose race date">{(["today", "tomorrow"] as DayKey[]).map((item) => <button key={item} role="tab" aria-selected={day === item} onClick={() => changeDay(item)}>{raceLabel(item)}</button>)}</div>
+      <p className="eyebrow">{raceLabel(day).toUpperCase()}{holidayDate(day) ? "" : "’S"} BOOKINGS · {current.races} RACES</p>
       <h1 className="scannerTitle"><span>Saddle</span> <em>Signals</em></h1>
       <p className="intro">Spot potentially significant jockey changes, from leading riders taking over to claimers brought in to reduce the weight.</p>
       <a className="heroVideoLink" href="https://youtu.be/LlXuvB4cMak?si=ur1WHjVDMT3Kb_Pc" target="_blank" rel="noopener noreferrer" onClick={() => captureAnalytics("saddle_signals_demo_video_clicked", { location: "hero" })}>Watch the tool in action <span aria-hidden="true">▶</span></a>
-    </div><div className="heroStat"><strong>{current.runners}</strong><span>RUNNERS<br/>CHECKED {day.toUpperCase()}</span></div></section>
+    </div><div className="heroStat"><strong>{current.runners}</strong><span>RUNNERS<br/>CHECKED {raceLabel(day).toUpperCase()}</span></div></section>
+      {!!current.missingHistories && <p role="status">Some form data is still loading. Jockey changes may be incomplete.</p>}
     <section className="filterShell">
       <div className="filterTop"><div><h2>Filters</h2><span className="countPill">{activeCount} active</span></div><div className="filterActions"><button className="textBtn" onClick={reset}>Reset</button><SaveAngle filters={savedFilters({course,raceType,signal:flag,courseForm:courseDistance,ltoResult,jockey,jockeySr:jockeyStrikeRate,marketPosition,sort:sortBy})} defaultName={flag==='upgrade'?'Jockey upgrades':flag==='claimer'?'New claimers':''}/></div></div>
       <div className="filterBody"><div className="selectGrid">
@@ -157,7 +159,7 @@ function AlertCard({ alert, day }: { alert: Alert; day: DayKey }) {
     <div className="raceLine"><span>{alert.offTime}</span><strong>{alert.course}</strong><small>{alert.raceName}</small></div>
     <div className="runnerMain"><div className="number">{alert.horseNumber || "–"}</div><Silk alert={alert}/><div className="horse"><p>{alert.trainer}</p><h3><a href={racecardUrl} target="_blank" rel="noopener noreferrer" onClick={() => captureAnalytics("saddle_signals_racecard_opened", { day, race_id: raceId, course: alert.course, off_time: alert.offTime, signal: alert.flags.join(",") })} aria-label={`Open the ${alert.offTime} ${alert.course} racecard in a new tab`}>{alert.horse}</a></h3><span>{alert.raceType} · {alert.raceClass} · {formatRaceDistance(alert.distance)}</span></div>{alert.bestOdds && <div className="bestOdds" title={alert.bestOdds.isStartingPrice ? `Starting price: ${alert.bestOdds.fractional}` : `Best bookmaker price: ${alert.bestOdds.fractional} with ${alert.bestOdds.bookmaker}`}><small>{alert.bestOdds.isStartingPrice ? "SP" : "BEST ODDS"}</small><strong>{alert.bestOdds.fractional}</strong>{!alert.bestOdds.isStartingPrice && <span>{alert.bestOdds.bookmaker}</span>}</div>}</div>
     <div className="badges">{alert.flags.map((item) => <span className={item === "upgrade" ? "upgradeBadge" : "claimBadge"} key={item}>{labels[item as AlertFlag]}{item === "claimer" ? ` · ${alert.todayClaim}lb` : ""}</span>)}{alert.courseDistance && <span className="courseDistanceBadge" title={alert.courseDistance === "CD" ? "Previous course and distance winner" : alert.courseDistance === "C" ? "Previous course winner" : "Previous distance winner"}>{alert.courseDistance}</span>}</div>
-    <div className="comparison"><div><small>LAST TIME OUT</small><strong>{alert.ltoJockey}</strong></div><i aria-hidden="true">→</i><div><small>TODAY</small><div className="jockeyLine"><strong>{alert.todayJockey}</strong><JockeyStat stats={alert.jockey30Day}/></div></div></div>
+    <div className="comparison"><div><small>LAST TIME OUT</small><strong>{alert.ltoJockey}</strong></div><i aria-hidden="true">→</i><div><small>{raceLabel(day).toUpperCase()}</small><div className="jockeyLine"><strong>{alert.todayJockey}</strong><JockeyStat stats={alert.jockey30Day}/></div></div></div>
     <div className="cardFoot"><div><span>LTO finish</span><strong>{alert.ltoPosition || "–"}/{alert.ltoFieldSize || "–"}</strong></div><div className={alert.sameCourse ? "matchedCondition" : ""}><span>Course</span><strong>{alert.ltoCourse}</strong></div><div className={alert.sameDistance ? "matchedCondition" : ""}><span>Distance</span><strong>{alert.ltoDistance}</strong></div></div>
   </article>;
 }

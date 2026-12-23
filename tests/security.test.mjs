@@ -97,8 +97,10 @@ test('real data route checks access before reading both snapshots and never forw
  process.env.RACING_DATA_API_URL='https://data.example.invalid';
  globalThis.fetch=async(url,options)=>{
   if(String(url).startsWith('https://toolkit.trackstrats.com/api/access'))return Response.json(allowed?{allowed:true,reason:'subscriber'}:{allowed:false},{status:allowed?200:402});
-  reads++;assert.match(String(url),/^https:\/\/data\.example\.invalid\/v1\/public\/saddle-signals\/(today|tomorrow)$/);assert.equal(options.redirect,'error');assert.equal(options.cache,'no-store');assert.equal(options.headers['X-Track-Strats-Key'],'test-data');assert.equal(options.headers.Cookie,undefined);
-  return String(url).endsWith('/tomorrow')?new Response('',{status:404}):Response.json({date:'2026-12-04',payload:{flags:[{id:'private-runner'}],races:1,runners:1,courses:[]}});
+  reads++;const cardDate=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London'}).format(new Date());
+const christmas=['23/12/2026','24/12/2026','25/12/2026'].includes(cardDate);
+const slots=christmas?['2026-12-26','2026-12-27']:['today','tomorrow'];assert.equal(String(url),'https://data.example.invalid/v1/public/saddle-signals/'+slots[reads-1]);assert.equal(options.redirect,'error');assert.equal(options.cache,'no-store');assert.equal(options.headers['X-Track-Strats-Key'],'test-data');assert.equal(options.headers.Cookie,undefined);
+  return String(url).endsWith('/'+slots[1])?new Response('',{status:404}):Response.json({date:christmas?'2026-12-26':'2026-12-04',payload:{flags:[{id:'private-runner'}],races:1,runners:1,courses:[]}});
  };
  const service=()=>new Request('https://saddlesignals.trackstrats.com/api/racing-data',{headers:{'X-Track-Strats-Feed-Key':production.TOOLKIT_FEED_TOKEN}});
  try{
